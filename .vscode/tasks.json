@@ -41,6 +41,8 @@
     {
       "label": "Server: Product",
       "type": "process",
+      "dependsOn": ["Infrastructure: Start Docker Compose"],
+      "dependsOrder": "sequence",
       "command": "mvn",
       "args": [
         "-f",
@@ -61,6 +63,8 @@
     {
       "label": "Server: Inventory",
       "type": "process",
+      "dependsOn": ["Infrastructure: Start Docker Compose"],
+      "dependsOrder": "sequence",
       "command": "mvn",
       "args": [
         "-f",
@@ -81,6 +85,8 @@
     {
       "label": "Server: Payment",
       "type": "process",
+      "dependsOn": ["Infrastructure: Start Docker Compose"],
+      "dependsOrder": "sequence",
       "command": "mvn",
       "args": [
         "-f",
@@ -101,6 +107,8 @@
     {
       "label": "Server: Order",
       "type": "process",
+      "dependsOn": ["Infrastructure: Start Docker Compose"],
+      "dependsOrder": "sequence",
       "command": "mvn",
       "args": [
         "-f",
@@ -121,6 +129,8 @@
     {
       "label": "Server: Auth",
       "type": "process",
+      "dependsOn": ["Infrastructure: Start Docker Compose"],
+      "dependsOrder": "sequence",
       "command": "bash",
       "args": ["scripts/run-auth.sh"],
       "options": {
@@ -137,6 +147,8 @@
     {
       "label": "Server: API Gateway",
       "type": "process",
+      "dependsOn": ["Infrastructure: Start Docker Compose"],
+      "dependsOrder": "sequence",
       "command": "bash",
       "args": ["scripts/run-api-gateway.sh"],
       "options": {
