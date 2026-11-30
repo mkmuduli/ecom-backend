@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - dev
 
 jobs:
   
@@ -65,14 +66,56 @@ jobs:
       - name: Build Docker Image
         run: docker build -f Dockerfile.${{matrix.service}} -t ${{ matrix.service }}-service:latest .
 
+      # -----------------------------
+      # Login Github
+      # -----------------------------
+
       - name: Login to GHCR
+        if: github.ref == 'refs/heads/dev'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # -----------------------------
+      # Push to GHCR
+      # -----------------------------
+
       - name: Push Docker Image
+        if: github.ref == 'refs/heads/dev'
         run: |
           docker tag ${{ matrix.service }}-service:latest ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}-service:latest
           docker push ghcr.io/${{ github.repository_owner }}/${{ matrix.service }}-service:latest
+
+      # -----------------------------
+      # Login AWS
+      # -----------------------------
+
+      - name: Configure AWS credentials
+        if: github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::088312288124:role/github-actions-ecr-role
+          aws-region: ap-south-1
+
+      - name: Login to ECR
+        if: github.ref == 'refs/heads/main'
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # -----------------------------
+      # Push to ECR
+      # -----------------------------
+
+      - name: Push Docker Image to ECR
+        if: github.ref == 'refs/heads/main'
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker tag \
+            ${{ matrix.service }}-service:latest \
+            $ECR_REGISTRY/ecommerce/${{ matrix.service }}-service:latest
+
+          docker push \
+            $ECR_REGISTRY/ecommerce/${{ matrix.service }}-service:latest
