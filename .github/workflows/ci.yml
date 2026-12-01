@@ -116,6 +116,12 @@ jobs:
       - name: Check AWS identity
         run: aws sts get-caller-identity
 
+      - name: Check ECR repository
+        run: |
+          aws ecr describe-repositories \
+            --repository-names ecommerce/product-service \
+            --region ap-south-1
+
       - name: Push Docker Image to ECR
         if: github.ref == 'refs/heads/main'
         env:
