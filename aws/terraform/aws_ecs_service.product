@@ -1,0 +1,110 @@
+load_balancer {
+  target_group_arn = aws_lb_target_group.product.arn
+  container_name   = "product-service"
+  container_port   = 8080
+}
+
+resource "aws_ecs_service" "product" {
+  name            = "product-service"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.product.arn
+
+  desired_count = 1
+  launch_type   = "FARGATE"
+
+  network_configuration {
+    subnets = [
+      aws_subnet.private_a.id,
+      aws_subnet.private_b.id
+    ]
+
+    security_groups = [
+      aws_security_group.ecs.id
+    ]
+
+    assign_public_ip = false
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.product.arn
+    container_name   = "product-service"
+    container_port   = 8080
+  }
+}
+
+
+resource "aws_vpc_endpoint" "ecr_api" {
+  vpc_id              = aws_vpc.main.id
+  service_name        = "com.amazonaws.ap-south-1.ecr.api"
+  vpc_endpoint_type   = "Interface"
+
+  subnet_ids = [
+    aws_subnet.private_a.id,
+    aws_subnet.private_b.id
+  ]
+
+  security_group_ids = [
+    aws_security_group.ecs.id
+  ]
+
+  private_dns_enabled = true
+
+  tags = {
+    Name = "ecommerce-ecr-api-endpoint"
+  }
+}
+
+
+resource "aws_vpc_endpoint" "ecr_dkr" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.ap-south-1.ecr.dkr"
+  vpc_endpoint_type = "Interface"
+
+  subnet_ids = [
+    aws_subnet.private_a.id,
+    aws_subnet.private_b.id
+  ]
+
+  security_group_ids = [
+    aws_security_group.ecs.id
+  ]
+
+  private_dns_enabled = true
+
+  tags = {
+    Name = "ecommerce-ecr-dkr-endpoint"
+  }
+}
+
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.ap-south-1.s3"
+  vpc_endpoint_type = "Gateway"
+
+  route_table_ids = [
+    aws_route_table.private.id
+  ]
+
+  tags = {
+    Name = "ecommerce-s3-endpoint"
+  }
+}
+
+
+resource "aws_security_group" "vpc_endpoint" {
+  name   = "ecommerce-vpc-endpoint-sg"
+  vpc_id = aws_vpc.main.id
+
+  tags = {
+    Name = "ecommerce-vpc-endpoint-sg"
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "endpoint_from_ecs" {
+  security_group_id            = aws_security_group.vpc_endpoint.id
+  referenced_security_group_id = aws_security_group.ecs.id
+
+  from_port   = 443
+  to_port     = 443
+  ip_protocol = "tcp"
+}
