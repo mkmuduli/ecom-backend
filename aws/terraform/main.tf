@@ -17,6 +17,25 @@ provider "aws" {
 }
 
 # ============================================================
+# Terraform Remote
+# ============================================================
+
+terraform {
+
+  required_providers {
+    aws = {
+      source = "hashicorp/aws"
+    }
+  }
+  backend "s3" {
+    bucket = "mkmuduli-ecommerce-terraform-state"
+    key    = "ecommerce/terraform.tfstate"
+    region = "ap-south-1"
+    use_lockfile = true
+  }
+}
+
+# ============================================================
 # VPC
 # ============================================================
 
@@ -28,6 +47,7 @@ resource "aws_vpc" "main" {
 
   tags = {
     Name = "ecommerce-vpc"
+    Environment = var.environment
   }
 }
 
